@@ -53,3 +53,7 @@ Ctrl+1 to Ctrl+6: pages. Ctrl+F: search the vault. Ctrl+N: add an idea. Ctrl+Q: 
     xvfb-run -a .venv/bin/python scripts/screenshots.py OUT         # pictures of every page
 
 See `docs/` for requirements, architecture, contracts and decisions.
+
+## License
+
+[MIT](LICENSE). The bundled `libxcb-cursor` library has its [own license](assets/lib/libxcb-cursor0.LICENSE).

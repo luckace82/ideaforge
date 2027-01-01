@@ -13,7 +13,7 @@ run `sudo apt install ./ideaforge_*_amd64.deb`. Or build it:
     uv venv --python 3.12 .venv
     uv pip install --python .venv/bin/python -r requirements-dev.txt
     packaging/build.sh                                   # build the app and the .deb (about 45 seconds)
-    sudo apt install ./dist/ideaforge_1.1.0_amd64.deb    # for every user, or:
+    sudo apt install ./dist/ideaforge_1.1.1_amd64.deb    # for every user, or:
     packaging/install-user.sh                            # only for you, without sudo (--remove uninstalls)
 
 `ideaforge --check` prints what is working without opening a window.
@@ -70,7 +70,7 @@ Ctrl+1 to Ctrl+6: pages. Ctrl+F: search the vault. Ctrl+N: add an idea. Ctrl+Q: 
 
 ## Development
 
-    .venv/bin/python -m pytest                                      # 122 tests, no network or AI needed
+    .venv/bin/python -m pytest                                      # 124 tests, no network or AI needed
     PYTHONPATH=src .venv/bin/python scripts/live_check.py build 1   # the real AI and search services
     xvfb-run -a .venv/bin/python scripts/screenshots.py OUT         # pictures of every page
 

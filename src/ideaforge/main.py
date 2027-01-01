@@ -7,11 +7,17 @@ import ctypes.util
 import logging
 import signal
 import sys
+import time
+from collections.abc import Callable
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from . import __version__
 from .core.config import asset, data_dir
+
+if TYPE_CHECKING:
+    from PySide6.QtWidgets import QApplication
 
 SOCKET = "ideaforge-single-instance"
 
@@ -36,6 +42,26 @@ def _log_to_file(folder: Path) -> None:
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
+def create_application(arguments: list[str]) -> QApplication:
+    if sys.platform.startswith("linux"):
+        _provide_xcb_cursor()
+    from PySide6.QtCore import QCoreApplication, Qt
+    from PySide6.QtGui import QIcon
+    from PySide6.QtWidgets import QApplication
+
+    from .ui import theme
+
+    # The built-in browser is loaded later and needs this to be set first.
+    QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
+    qt = QApplication([sys.argv[0], *arguments])
+    qt.setApplicationName("IdeaForge")
+    qt.setApplicationVersion(__version__)
+    qt.setDesktopFileName("ideaforge")
+    qt.setWindowIcon(QIcon(str(asset("ideaforge.svg"))))
+    theme.apply(qt)
+    return qt
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ideaforge", description="Discover, research and organize ideas.")
     parser.add_argument("--version", action="version", version=f"IdeaForge {__version__}")
@@ -46,29 +72,15 @@ def main(argv: list[str] | None = None) -> int:
         return check_setup()
     if args.check_browser:
         return check_browser()
-    if sys.platform.startswith("linux"):
-        _provide_xcb_cursor()
-
-    from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer
-    from PySide6.QtGui import QIcon
+    from PySide6.QtCore import QCoreApplication, QEvent, QTimer
     from PySide6.QtNetwork import QLocalServer, QLocalSocket
-    from PySide6.QtWidgets import QApplication, QMessageBox
+    from PySide6.QtWidgets import QMessageBox
 
     from .context import AppContext
     from .core.jobs import UserFacingError
-    from .ui import theme
     from .ui.main_window import MainWindow
-    from .ui.widgets import install_wheel_guard
 
-    # The built-in browser is loaded later and needs this to be set first.
-    QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
-    qt = QApplication([sys.argv[0], *qt_args])
-    qt.setApplicationName("IdeaForge")
-    qt.setApplicationVersion(__version__)
-    qt.setDesktopFileName("ideaforge")
-    qt.setWindowIcon(QIcon(str(asset("ideaforge.svg"))))
-    theme.apply(qt)
-    install_wheel_guard(qt)
+    qt = create_application(qt_args)
 
     folder = data_dir()
     # One window per data folder. A second launch brings the first one forward.
@@ -140,57 +152,63 @@ def check_setup() -> int:
 
 
 def check_browser() -> int:
-    """Load a page from this computer in the built-in browser and report how it is protected."""
+    """Open links in the complete window, as a user would, and report how the browser is protected."""
+    import tempfile
     import threading
     from http.server import BaseHTTPRequestHandler, HTTPServer
 
-    if sys.platform.startswith("linux"):
-        _provide_xcb_cursor()
-    from PySide6.QtCore import QCoreApplication, Qt, QTimer, QUrl
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtCore import QCoreApplication, QElapsedTimer, QEvent
 
-    from .ui.browser import create_view
+    from .context import AppContext
+    from .ui import widgets
+    from .ui.main_window import MainWindow
 
-    class Page(BaseHTTPRequestHandler):
+    class Site(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802 (the library's name)
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
             self.end_headers()
-            self.wfile.write(b"<title>no</title><script>document.title = 'scripts ' + 'run'</script>")
+            self.wfile.write(b"<title>no</title><input autofocus><script>document.title = 'page ' + location.pathname</script>")
 
         def log_message(self, *_args: object) -> None:
             pass
 
-    server = HTTPServer(("127.0.0.1", 0), Page)
+    server = HTTPServer(("127.0.0.1", 0), Site)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
-    qt = QApplication(sys.argv[:1])
-    try:
-        view, profile = create_view()
-    except ImportError as exc:
-        print(f"Browser: not available ({exc})")
-        return 1
-    result: list[str] = []
+    qt = create_application([])
+    clock = QElapsedTimer()
 
-    def done(loaded: bool) -> None:
-        result.append(view.title() if loaded else "")
-        result.append(_browser_protection(view.page().renderProcessPid()))
-        qt.quit()
+    def wait(milliseconds: int, until: Callable[[], bool] = lambda: False) -> bool:
+        clock.start()
+        while clock.elapsed() < milliseconds and not until():
+            qt.processEvents()
+            time.sleep(0.01)
+        return until()
 
-    view.loadFinished.connect(done)
-    view.load(QUrl(f"http://127.0.0.1:{server.server_port}/"))
-    view.show()
-    QTimer.singleShot(20000, qt.quit)
-    qt.exec()
+    opened, protection = 0, "unknown"
+    with tempfile.TemporaryDirectory() as folder:
+        context = AppContext(Path(folder) / "check.db")
+        window = MainWindow(context)
+        window.show()
+        wait(500)
+        for number in range(3):
+            widgets.open_inside(f"http://127.0.0.1:{server.server_port}/{number}")
+            view = window.browser.view
+            if view is None:
+                break
+            opened += wait(15000, lambda: view.title() == f"page /{number}")  # noqa: B023 (used at once)
+            protection = _browser_protection(view.page().renderProcessPid())
+            window.activateWindow()
+            wait(500)
+            window.browser.back.emit()
+            wait(300)
+        window.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        context.close()
     server.shutdown()
-    view.deleteLater()
-    profile.deleteLater()
-    QTimer.singleShot(300, qt.quit)
-    qt.exec()
-    works = result[:1] == ["scripts run"]
-    print(f"Browser: {'works' if works else 'FAILED'}")
-    print(f"Protection: {result[1] if len(result) > 1 else 'unknown'}")
-    return 0 if works else 1
+    print(f"Browser: {'works' if opened == 3 else 'FAILED'} ({opened} of 3 pages opened)")
+    print(f"Protection: {protection}")
+    return 0 if opened == 3 else 1
 
 
 def _browser_protection(pid: int) -> str:

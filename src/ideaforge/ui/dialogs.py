@@ -12,7 +12,7 @@ from ..context import AppContext
 from ..core.jobs import UserFacingError
 from ..core.schemas import MODE_LABELS, DiscoveryMode
 from ..database.models import Idea, Schedule
-from .widgets import CategoryPicker, button, label, row
+from .widgets import CategoryPicker, button, guard_wheel, label, row
 
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
@@ -151,6 +151,7 @@ class ScheduleDialog(FormDialog):
             self.mode.setCurrentIndex(self.mode.findData(s.mode))
         self.frequency.currentIndexChanged.connect(self._show_relevant)
         self._show_relevant()
+        guard_wheel(self)
 
     def _show_relevant(self) -> None:
         kind = self.frequency.currentData()

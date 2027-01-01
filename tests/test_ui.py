@@ -2,8 +2,9 @@
 import threading
 
 import pytest
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFileDialog, QLabel, QPushButton
+from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtGui import QWheelEvent
+from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QPushButton
 
 from ideaforge.core.jobs import JobContext
 from ideaforge.core.schemas import DiscoveryMode, IdeaStatus
@@ -329,3 +330,23 @@ def test_shortcuts_dashboard_and_resizing(qtbot, app, window, cats):
 def test_dialog_confirm_defaults_to_cancel(qtbot, window, monkeypatch):
     monkeypatch.setattr(dialogs.QMessageBox, "exec", lambda self: 0)
     assert dialogs.confirm(window, "Delete", "Sure?", "Delete") is False
+
+
+def test_scrolling_does_not_change_settings(qtbot, window):
+    window.show_page("settings")
+    field = window.settings.timeout
+    window.setFocus()
+    before = field.value()
+
+    def scroll():
+        center = QPointF(field.rect().center())
+        QApplication.sendEvent(field, QWheelEvent(
+            center, field.mapToGlobal(center), QPoint(), QPoint(0, 120), Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False))
+    scroll()
+    assert field.value() == before
+    window.activateWindow()
+    field.setFocus()
+    qtbot.waitUntil(field.hasFocus)
+    scroll()
+    assert field.value() > before

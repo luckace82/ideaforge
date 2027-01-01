@@ -1,6 +1,9 @@
 """Runs the real browser engine against a web server on this computer."""
+import subprocess
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt, QUrl
@@ -112,3 +115,10 @@ def test_default_browser_when_chosen_or_needed(window, app, outside, monkeypatch
     monkeypatch.setattr(browser_module, "create_view", missing)
     widgets.open_url("https://b.example/")
     assert outside == ["https://a.example/", "https://b.example/"] and window.current() == "dashboard"
+
+
+def test_complete_app_opens_links():
+    """Started like the real app, in its own process, because a fault here ends the process."""
+    done = subprocess.run([sys.executable, str(Path(__file__).parent.parent / "app.py"), "--check-browser"],
+                          capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0 and "3 of 3 pages opened" in done.stdout, done.stdout + done.stderr

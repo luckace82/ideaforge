@@ -109,6 +109,7 @@ class MainWindow(QMainWindow):
         self._bridge = BusBridge(app.bus, self)
         self._bridge.happened.connect(self._on_event, Qt.ConnectionType.QueuedConnection)
         self._connect_pages()
+        widgets.guard_wheel(self)
         self._shortcuts()
         self.show_page("dashboard")
         self.check_ai()

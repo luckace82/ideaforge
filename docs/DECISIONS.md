@@ -54,3 +54,8 @@ rebuild and release after Qt WebEngine updates.
 **D17. Browser protection on Ubuntu.** Chromium protects the computer with a system call filter and process isolation.
 Ubuntu 24.04 blocks the second for unknown apps. The `.deb` installs an AppArmor profile that allows it. An install
 without sudo can't do that and has the filter only.
+
+**D18. No application-wide event filters in Python.** One of these crashed the app as soon as a link opened in the
+built-in browser (1.1.0, withdrawn), because it also received events for browser objects that were still being built.
+Filters go on single widgets. `--check-browser` now opens links in the complete window, and runs in the tests and on the
+built apps.

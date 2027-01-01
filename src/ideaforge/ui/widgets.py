@@ -403,13 +403,19 @@ class WheelGuard(QObject):
     """Stops scrolling a page from changing a setting that happens to be under the pointer."""
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if event.type() == QEvent.Type.Wheel and isinstance(watched, (QComboBox, QAbstractSpinBox)):
-            if not watched.hasFocus():
-                event.ignore()
-                return True
+        if event.type() == QEvent.Type.Wheel and not watched.hasFocus():
+            event.ignore()
+            return True
         return False
 
 
-def install_wheel_guard(app: QApplication) -> None:
-    guard = WheelGuard(app)
-    app.installEventFilter(guard)
+def guard_wheel(parent: QWidget) -> None:
+    """Protect the choice and number fields inside `parent`.
+
+    Never filter the events of the whole application in Python instead: the browser engine
+    sends events for objects that are still being built, and wrapping those crashes the app.
+    """
+    guard = WheelGuard(parent)
+    for kind in (QComboBox, QAbstractSpinBox):
+        for field in parent.findChildren(kind):
+            field.installEventFilter(guard)

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 import threading
 import time
@@ -13,7 +12,7 @@ import httpx
 from ..core.config import Settings
 from ..core.jobs import JobContext
 from .base import AIProvider, ProviderError, ProviderStatus, ProviderUnavailable
-from .process import child_environment
+from .process import child_environment, find_program
 
 
 class OllamaProvider(AIProvider):
@@ -40,7 +39,7 @@ class OllamaProvider(AIProvider):
 
     def _can_start(self) -> bool:
         host = urlsplit(self._settings.ollama_url).hostname
-        return host in ("localhost", "127.0.0.1", "::1") and shutil.which("ollama") is not None
+        return host in ("localhost", "127.0.0.1", "::1") and find_program("ollama") is not None
 
     def status(self) -> ProviderStatus:
         try:
@@ -78,7 +77,7 @@ class OllamaProvider(AIProvider):
             env = {**child_environment(), "OLLAMA_HOST": parts.netloc}
             try:
                 self._process = subprocess.Popen(
-                    ["ollama", "serve"], env=env, stdin=subprocess.DEVNULL,
+                    [find_program("ollama") or "ollama", "serve"], env=env, stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except OSError as exc:
                 raise ProviderUnavailable(f"Ollama couldn't be started: {exc.strerror}") from exc

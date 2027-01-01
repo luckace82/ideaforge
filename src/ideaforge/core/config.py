@@ -23,6 +23,8 @@ def data_dir() -> Path:
     else:
         base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
         path = Path(base) / "ideaforge"
+        if sys.platform == "darwin":
+            path = Path.home() / "Library" / "Application Support" / "IdeaForge"
     path.mkdir(parents=True, exist_ok=True, mode=0o700)
     return path
 

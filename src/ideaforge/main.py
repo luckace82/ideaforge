@@ -43,7 +43,8 @@ def main(argv: list[str] | None = None) -> int:
     args, qt_args = parser.parse_known_args(argv)
     if args.check:
         return check_setup()
-    _provide_xcb_cursor()
+    if sys.platform.startswith("linux"):
+        _provide_xcb_cursor()
 
     from PySide6.QtCore import QTimer
     from PySide6.QtGui import QIcon

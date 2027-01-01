@@ -127,7 +127,7 @@ class MainWindow(QMainWindow):
         for number, (name, text) in enumerate(NAVIGATION, 1):
             item = button(text, partial(self.show_page, name))
             item.setCheckable(True)
-            item.setToolTip(f"Ctrl+{number}")
+            item.setToolTip(QKeySequence(f"Ctrl+{number}").toString(QKeySequence.SequenceFormat.NativeText))
             self._nav.addButton(item)
             self.nav_buttons[name] = item
             layout.addWidget(item)

@@ -40,3 +40,7 @@ directly, so check it again before sharing the app.
 **D14. Claude Code runs isolated.** No tools, `--safe-mode`, an empty folder, and no `ANTHROPIC_*` or `CLAUDE*`
 variables, so an API key in the environment can't be billed by surprise. `--bare` isn't used because it ignores plan
 sign-ins.
+
+**D15. Mac support.** The same code runs on both systems; only the data folder, key store, program lookup and packaging
+differ. GitHub Actions tests both and tries the built app on a Mac. The app isn't signed by a registered Apple developer,
+because that costs money every year, so macOS warns about downloaded copies.

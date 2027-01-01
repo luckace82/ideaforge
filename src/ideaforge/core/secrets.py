@@ -5,6 +5,8 @@ import logging
 
 log = logging.getLogger(__name__)
 SERVICE = "ideaforge"
+# Encrypted stores: the Linux desktop keyring and the Mac Keychain. Some keyring fallbacks write plain text.
+TRUSTED = ("keyring.backends.SecretService", "keyring.backends.macOS")
 
 
 class SecretStore:
@@ -28,13 +30,9 @@ class SecretStore:
         """Store a key. Returns False if it could only be kept for this session."""
         try:
             import keyring
-            from keyring.backends import SecretService
 
-            # Insist on the encrypted backend; some keyring fallbacks write plain text.
-            if not isinstance(keyring.get_keyring(), SecretService.Keyring) and not any(
-                isinstance(b, SecretService.Keyring)
-                for b in getattr(keyring.get_keyring(), "backends", [])
-            ):
+            active = keyring.get_keyring()
+            if not any(type(b).__module__ in TRUSTED for b in (active, *getattr(active, "backends", []))):
                 raise RuntimeError("no secure keyring backend")
             keyring.set_password(SERVICE, name, value)
             self._memory.pop(name, None)

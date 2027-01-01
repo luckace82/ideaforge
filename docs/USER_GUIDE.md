@@ -14,6 +14,8 @@ The pictures use sample data.
 
 ## 1. Install
 
+### Linux
+
 You need [uv](https://docs.astral.sh/uv/), which also provides Python.
 
     git clone git@github.com:luckace82/ideaforge.git
@@ -24,6 +26,30 @@ You need [uv](https://docs.astral.sh/uv/), which also provides Python.
     packaging/install-user.sh
 
 Open **IdeaForge** from your applications menu. To update, run `git pull` and then every command after `cd ideaforge` again, except `uv venv`. Your ideas are kept.
+
+### Mac
+
+You need [uv](https://docs.astral.sh/uv/) here too.
+
+    git clone https://github.com/luckace82/ideaforge.git
+    cd ideaforge
+    uv venv --python 3.12 .venv
+    uv pip install --python .venv/bin/python -r requirements-dev.txt
+    packaging/build-mac.sh
+    cp -R dist/IdeaForge.app /Applications/
+
+Open **IdeaForge** from Applications. If you copied the app from another Mac or downloaded it, macOS blocks it the first
+time because it isn't signed by a registered Apple developer. Open **System Settings > Privacy & Security** and choose
+**Open Anyway**.
+
+To update, delete IdeaForge from Applications, run `git pull`, then repeat the last three commands.
+
+On a Mac, these parts of the guide differ:
+- Use Command instead of Ctrl in shortcuts.
+- Your ideas and the log are in `~/Library/Application Support/IdeaForge` instead of `~/.local/share/ideaforge`.
+- API keys are kept in the Keychain. After an update, macOS may ask you to allow access again.
+- To check the setup, run `/Applications/IdeaForge.app/Contents/MacOS/ideaforge --check`.
+- To uninstall, delete the app from Applications.
 
 ## 2. Choose your AI
 

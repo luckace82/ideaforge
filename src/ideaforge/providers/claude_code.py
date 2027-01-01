@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import json
 import logging
-import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -16,25 +16,22 @@ from pathlib import Path
 from ..core.config import Settings
 from ..core.jobs import JobContext
 from .base import AIProvider, ProviderError, ProviderStatus, ProviderUnavailable
-from .process import child_environment
+from .process import child_environment, find_program
 
 log = logging.getLogger(__name__)
 MODELS = ["opus", "sonnet", "haiku", "fable"]
-PLACES = (".local/bin/claude", ".claude/local/claude")
 
 
 def find_claude() -> str | None:
-    """Apps started from the menu often miss ~/.local/bin in PATH, so look there too."""
-    found = shutil.which("claude")
-    if found:
-        return found
-    return next((str(p) for p in (Path.home() / place for place in PLACES) if p.is_file()), None)
+    return find_program("claude")
 
 
 def accounts() -> list[str]:
-    """Claude Code folders in the home folder that have a sign-in."""
+    """Claude Code folders in the home folder that have been signed in to."""
+    # A Mac keeps the sign-in in the Keychain, so there only the account's state file shows it.
+    signs = (".credentials.json", ".claude.json") if sys.platform == "darwin" else (".credentials.json",)
     return sorted(str(p) for p in Path.home().glob(".claude*")
-                  if p.is_dir() and (p / ".credentials.json").is_file())
+                  if p.is_dir() and any((p / sign).is_file() for sign in signs))
 
 
 class ClaudeCodeProvider(AIProvider):

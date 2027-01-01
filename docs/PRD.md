@@ -39,4 +39,4 @@ background research.
 | 7 | Ideas persist after restart | `test_ideas_persist_after_reopening` |
 | 8 | Search, filter and manage | `test_vault_search_filter_and_clear` |
 | 9 | No cloud backend | default setup uses local AI and SQLite |
-| 10 | Automated tests | 111 tests |
+| 10 | Automated tests | 118 tests |

@@ -2,3 +2,4 @@
 pytest>=8
 pytest-qt>=4.4
 pyinstaller>=6.10
+pillow>=11; sys_platform == "darwin"  # makes the Mac app icon

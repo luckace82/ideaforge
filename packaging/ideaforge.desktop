@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=IdeaForge
+Comment=Discover, research and organize ideas
+Exec=ideaforge
+Icon=ideaforge
+Terminal=false
+Categories=Office;
+Keywords=ideas;research;innovation;
+StartupWMClass=ideaforge

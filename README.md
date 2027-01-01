@@ -13,7 +13,7 @@ run `sudo apt install ./ideaforge_*_amd64.deb`. Or build it:
     uv venv --python 3.12 .venv
     uv pip install --python .venv/bin/python -r requirements-dev.txt
     packaging/build.sh                                   # build the app and the .deb (about 35 seconds)
-    sudo apt install ./dist/ideaforge_1.0.0_amd64.deb    # for every user, or:
+    sudo apt install ./dist/ideaforge_1.0.1_amd64.deb    # for every user, or:
     packaging/install-user.sh                            # only for you, without sudo (--remove uninstalls)
 
 `ideaforge --check` prints what is working without opening a window.

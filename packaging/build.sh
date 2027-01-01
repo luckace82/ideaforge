@@ -19,7 +19,7 @@ Version: $version
 Architecture: amd64
 Maintainer: IdeaForge <ideaforge@localhost>
 Installed-Size: $(du -sk "$pkg/opt" | cut -f1)
-Depends: libc6 (>= 2.39), libegl1, libgl1, libfontconfig1, libdbus-1-3, libxkbcommon-x11-0, libxcb-icccm4, libxcb-keysyms1, libxcb-shape0, libxcb-xkb1
+Depends: libc6 (>= 2.39), libegl1, libgl1, libfontconfig1, libdbus-1-3, libxkbcommon-x11-0, libxcb-icccm4, libxcb-keysyms1, libxcb-shape0, libxcb-xkb1, libxcb-cursor0
 Recommends: gnome-keyring
 Section: utils
 Priority: optional

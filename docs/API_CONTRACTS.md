@@ -21,8 +21,8 @@ For anyone working on the UI or adding a provider. Change these only together wi
 ## New AI provider
 Subclass `AIProvider`. Implement `status()`, which must not raise, and `_complete()`, which returns the raw reply and
 calls `ctx.check()` while waiting. Optionally implement `embed()` and `close()`. Raise `ProviderUnavailable` when trying
-later may help, otherwise `ProviderError`. Then add it to `Settings.ai_provider`, `AppContext._make_provider` and the
-Settings page.
+later may help, otherwise `ProviderError`. Then add it to `Settings.ai_provider`, `AppContext._make_provider` and `PROVIDERS`
+in the Settings page. Schemas may use only standard JSON Schema keywords; a test checks this.
 
 ## New search service
 Add a method to `SearchHub` that returns `SearchResult` objects, list it in `search()`, and add a switch to `Settings`

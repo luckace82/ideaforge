@@ -32,12 +32,15 @@ class Settings(BaseModel):
 
     model_config = ConfigDict(validate_assignment=True, extra="ignore")
 
-    ai_provider: Literal["ollama", "openrouter"] = "ollama"
+    ai_provider: Literal["ollama", "claude", "claude_code", "openrouter"] = "ollama"
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = ""  # empty: first installed chat model
     embed_model: str = ""  # empty: first installed embedding model
     autostart_ollama: bool = True
     openrouter_model: str = ""
+    claude_model: str = "claude-opus-5-6"
+    claude_code_dir: str = ""  # which Claude Code sign-in; empty: ~/.claude
+    claude_code_model: str = ""  # empty: whatever Claude Code uses
     context_tokens: int = Field(8192, ge=2048, le=131072)
     request_timeout: int = Field(300, ge=10, le=3600)
 

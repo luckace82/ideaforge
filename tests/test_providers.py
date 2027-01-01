@@ -58,6 +58,20 @@ def test_ollama_structured_answer(ctx):
     assert provider.status().ready
 
 
+def test_schemas_use_only_standard_keywords():
+    from ideaforge.core import schemas
+    allowed = {"type", "title", "properties", "required", "items", "enum", "$ref", "$defs", "minimum", "maximum", "default"}
+
+    def check(node):
+        assert set(node) <= allowed, set(node) - allowed
+        for child in [*node.get("properties", {}).values(), *node.get("$defs", {}).values(), *([node["items"]] if "items" in node else [])]:
+            check(child)
+    for model in (schemas.IdeaBatch, schemas.EvaluationDraft, schemas.SearchPlan, schemas.ResearchDraft):
+        check(model.model_json_schema())
+    score = schemas.EvaluationDraft.model_json_schema()["properties"]["impact_score"]
+    assert (score["minimum"], score["maximum"]) == (1, 5)
+
+
 def test_bad_answer_is_retried_once(ctx):
     assert ollama(["nonsense", '{"word": "ok"}']).generate("s", "p", Answer, ctx).word == "ok"
     with pytest.raises(ProviderError, match="wasn't usable"):

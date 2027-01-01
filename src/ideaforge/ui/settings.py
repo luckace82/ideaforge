@@ -12,9 +12,22 @@ from PySide6.QtWidgets import (
 from ..context import AppContext
 from ..core.jobs import UserFacingError
 from ..providers.base import ProviderStatus
-from ..providers.openrouter import KEY_NAME
+from ..providers import claude, claude_code, openrouter
 from .dialogs import confirm
 from .widgets import Card, Page, button, clear, heading, in_background, label, row, set_role
+
+# provider: (label, key name or "", setting that holds the model, note)
+PROVIDERS = {
+    "ollama": ("Ollama, on this computer", "", "ollama_model", ""),
+    "claude": ("Claude API, in the cloud", claude.KEY_NAME, "claude_model",
+               "Your ideas are sent to Anthropic, and your Claude Console account pays for each answer."),
+    "claude_code": ("Claude Code, with your Claude plan", "", "claude_code_model",
+                    "Your ideas are sent to Anthropic. Answers count towards your plan's usage limits, shared with "
+                    "your coding. For your own use only."),
+    "openrouter": ("OpenRouter, in the cloud", openrouter.KEY_NAME, "openrouter_model",
+                   "Your ideas are sent to OpenRouter and the model's maker, and your OpenRouter account pays for usage."),
+}
+HAS_AUTOMATIC = ("ollama", "claude_code")
 
 SEARCH_SERVICES = [
     ("search_web", "Web pages and products (DuckDuckGo)"), ("search_github", "Open-source projects (GitHub)"),
@@ -34,8 +47,8 @@ class SettingsPage(Page):
         ai = Card("AI")
         form = self._form(ai)
         self.provider = QComboBox()
-        self.provider.addItem("Ollama, on this computer", "ollama")
-        self.provider.addItem("OpenRouter, in the cloud", "openrouter")
+        for value, details in PROVIDERS.items():
+            self.provider.addItem(details[0], value)
         self.provider.setCurrentIndex(self.provider.findData(s.ai_provider))
         self.provider.currentIndexChanged.connect(self._provider_changed)
         form.addRow("Provider", self.provider)
@@ -49,8 +62,19 @@ class SettingsPage(Page):
         key_line.setStretch(0, 1)
         self.key_row.setLayout(key_line)
         form.addRow("API key", self.key_row)
+        self.account = QComboBox()
+        self.account.addItem("Default", "")
+        for folder in claude_code.accounts():
+            if folder != str(Path.home() / ".claude"):
+                self.account.addItem(folder.replace(str(Path.home()), "~", 1), folder)
+        if s.claude_code_dir and self.account.findData(s.claude_code_dir) < 0:
+            self.account.addItem(s.claude_code_dir, s.claude_code_dir)
+        self.account.setCurrentIndex(self.account.findData(s.claude_code_dir))
+        self.account.currentIndexChanged.connect(self._account_changed)
+        form.addRow("Claude Code account", self.account)
         self.model = QComboBox()
         self.model.setEditable(True)
+        self.model.setMinimumWidth(260)
         self.model.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self.model.activated.connect(self._model_chosen)
         self.model.lineEdit().editingFinished.connect(self._model_chosen)
@@ -59,8 +83,7 @@ class SettingsPage(Page):
         form.addRow("", self.autostart)
         self.timeout = self._number(QSpinBox(), "request_timeout", 10, 3600, " seconds")
         form.addRow("Time limit per answer", self.timeout)
-        self.privacy = label(
-            "With OpenRouter, your ideas are sent to the cloud and your OpenRouter account pays for usage.", "small")
+        self.privacy = label("", "small")
         ai.body.addWidget(self.privacy)
         self.state = label("", "muted")
         line = row(self.state, button("Check connection", self.check_ai))
@@ -151,37 +174,44 @@ class SettingsPage(Page):
         self._show_provider()
         self.check_ai()
 
+    def _account_changed(self) -> None:
+        self._change(claude_code_dir=self.account.currentData())
+        self.check_ai()
+
     def _show_provider(self) -> None:
-        cloud = self.provider.currentData() == "openrouter"
+        kind = self.provider.currentData()
+        _, key_name, _, note = PROVIDERS[kind]
         form = self.url.parentWidget().layout().itemAt(1).layout()
         assert isinstance(form, QFormLayout)
-        form.setRowVisible(self.url, not cloud)
-        form.setRowVisible(self.autostart, not cloud)
-        form.setRowVisible(self.key_row, cloud)
-        self.privacy.setVisible(cloud)
-        if cloud:
-            stored = bool(self._app.secrets.get(KEY_NAME))
+        form.setRowVisible(self.url, kind == "ollama")
+        form.setRowVisible(self.autostart, kind == "ollama")
+        form.setRowVisible(self.key_row, bool(key_name))
+        form.setRowVisible(self.account, kind == "claude_code")
+        self.privacy.setText(note)
+        self.privacy.setVisible(bool(note))
+        self.key.clear()
+        if key_name:
+            stored = bool(self._app.secrets.get(key_name))
             self.key.setPlaceholderText("A key is stored. Enter a new one to replace it." if stored else "Paste your key")
         self._fill_models([])
 
     def _fill_models(self, models: list[str]) -> None:
-        cloud = self.provider.currentData() == "openrouter"
-        current = self._app.settings.openrouter_model if cloud else self._app.settings.ollama_model
+        kind = self.provider.currentData()
+        automatic = kind in HAS_AUTOMATIC
+        current = getattr(self._app.settings, PROVIDERS[kind][2])
         self.model.blockSignals(True)
         self.model.clear()
-        if not cloud:
+        if automatic:
             self.model.addItem("Automatic")
         self.model.addItems(models)
-        self.model.setCurrentText(current or ("" if cloud else "Automatic"))
+        self.model.setCurrentText(current or ("Automatic" if automatic else ""))
         self.model.blockSignals(False)
         self.model.lineEdit().setPlaceholderText("Check the connection to see the models")
 
     def _model_chosen(self, *_: object) -> None:
         name = self.model.currentText().strip()
-        cloud = self.provider.currentData() == "openrouter"
-        changed = self._change(openrouter_model=name) if cloud else self._change(
-            ollama_model="" if name == "Automatic" else name)
-        if changed:
+        field = PROVIDERS[self.provider.currentData()][2]
+        if self._change(**{field: "" if name == "Automatic" else name}):
             self.check_ai()
 
     def _save_key(self) -> None:
@@ -189,17 +219,17 @@ class SettingsPage(Page):
         if not key:
             self.message.emit("Paste your API key first.", "error")
             return
-        if self._app.secrets.set(KEY_NAME, key):
+        if self._app.secrets.set(PROVIDERS[self.provider.currentData()][1], key):
             self.message.emit("The key was saved in your system keyring.", "success")
         else:
             self.message.emit("No secure keyring is available, so the key is kept only until IdeaForge closes.", "info")
-        self.key.clear()
+        self._app.reconnect()
         self._show_provider()
         self.check_ai()
 
     def _remove_key(self) -> None:
-        self._app.secrets.delete(KEY_NAME)
-        self.key.clear()
+        self._app.secrets.delete(PROVIDERS[self.provider.currentData()][1])
+        self._app.reconnect()
         self.message.emit("The key was removed.", "info")
         self._show_provider()
         self.check_ai()

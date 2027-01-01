@@ -31,3 +31,12 @@ research are marked as general knowledge.
 
 **D12. Additions to the PRD:** four kinds of discovery, a "Does it already exist?" search, adding your own ideas,
 Markdown export, backup, undo for dismiss, and starting Ollama automatically.
+
+**D13. Two ways to use Claude.** The Claude API provider uses the official SDK. The Claude Code provider runs the
+user's own unmodified `claude -p`, which draws on their plan. It is for personal use only: Anthropic doesn't allow apps
+to route other people's requests through their plans. Its documentation doesn't discuss a personal app like this one
+directly, so check it again before sharing the app.
+
+**D14. Claude Code runs isolated.** No tools, `--safe-mode`, an empty folder, and no `ANTHROPIC_*` or `CLAUDE*`
+variables, so an API key in the environment can't be billed by surprise. `--bare` isn't used because it ignores plan
+sign-ins.

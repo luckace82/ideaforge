@@ -10,6 +10,8 @@ from .core.schemas import DiscoveryMode
 from .core.secrets import SecretStore
 from .database.repository import Repository
 from .providers.base import AIProvider
+from .providers.claude import ClaudeProvider
+from .providers.claude_code import ClaudeCodeProvider
 from .providers.ollama import OllamaProvider
 from .providers.openrouter import OpenRouterProvider
 from .providers.search import SearchHub
@@ -50,9 +52,20 @@ class AppContext:
         self.scheduler = DiscoveryScheduler(self.repo, self.bus, self.jobs, self.discovery)
 
     def _make_provider(self) -> AIProvider:
-        if self.settings.ai_provider == "openrouter":
-            return OpenRouterProvider(self.settings, self.secrets)
+        match self.settings.ai_provider:
+            case "claude":
+                return ClaudeProvider(self.settings, self.secrets)
+            case "claude_code":
+                return ClaudeCodeProvider(self.settings)
+            case "openrouter":
+                return OpenRouterProvider(self.settings, self.secrets)
         return OllamaProvider(self.settings)
+
+    def reconnect(self) -> None:
+        """Rebuild the provider after its API key changed."""
+        if not self._fixed_provider:
+            self._retired.append(self.provider)
+            self.provider = self._make_provider()
 
     def apply_settings(self, settings: Settings) -> None:
         self.repo.save_settings(settings)

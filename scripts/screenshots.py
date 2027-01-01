@@ -57,6 +57,13 @@ with tempfile.TemporaryDirectory() as folder:
     for name in ("dashboard", "discover", "vault", "research", "schedule", "settings"):
         window.show_page(name)
         shoot(name)
+    settings = window.settings
+    settings.provider.setCurrentIndex(settings.provider.findData("claude_code"))
+    settings.account.setItemText(settings.account.count() - 1, "~/.claude-second")
+    window.show_page("settings")
+    shoot("settings_claude_code")
+    settings.provider.setCurrentIndex(settings.provider.findData("claude"))
+    shoot("settings_claude_api")
     window.research._asked = "village pump log"
     window.research._outcome = app.research.quick_search(ctx, "village pump log")
     window.show_page("research")

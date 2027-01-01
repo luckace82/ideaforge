@@ -2,10 +2,8 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import subprocess
-import sys
 import threading
 import time
 from urllib.parse import urlsplit
@@ -15,6 +13,7 @@ import httpx
 from ..core.config import Settings
 from ..core.jobs import JobContext
 from .base import AIProvider, ProviderError, ProviderStatus, ProviderUnavailable
+from .process import child_environment
 
 
 class OllamaProvider(AIProvider):
@@ -76,11 +75,7 @@ class OllamaProvider(AIProvider):
             if self._process and self._process.poll() is None:
                 return
             parts = urlsplit(self._settings.ollama_url)
-            env = {**os.environ, "OLLAMA_HOST": parts.netloc}
-            if getattr(sys, "frozen", False):
-                # PyInstaller points this at the app's own libraries, which would break Ollama.
-                original = env.pop("LD_LIBRARY_PATH_ORIG", "")
-                env["LD_LIBRARY_PATH"] = original
+            env = {**child_environment(), "OLLAMA_HOST": parts.netloc}
             try:
                 self._process = subprocess.Popen(
                     ["ollama", "serve"], env=env, stdin=subprocess.DEVNULL,

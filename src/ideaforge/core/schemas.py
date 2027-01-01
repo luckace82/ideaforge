@@ -43,7 +43,9 @@ def _clamp_score(value: object) -> object:
         return value
 
 
-Score = Annotated[int, BeforeValidator(_clamp_score), Field(ge=1, le=5)]
+# The limits must come first: after a validator, Pydantic writes them as "ge" and "le",
+# which aren't JSON Schema and are rejected or ignored by AI providers.
+Score = Annotated[int, Field(ge=1, le=5), BeforeValidator(_clamp_score)]
 
 
 # ---- What the AI returns -------------------------------------------------

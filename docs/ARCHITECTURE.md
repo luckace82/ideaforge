@@ -2,7 +2,7 @@
 
     ui/          PySide6 pages. Read through the repository, act through services.
     services/    discovery, evaluation, research, ideas (duplicates, related, export), catalog of starting points
-    providers/   AI (Ollama, OpenRouter) behind one interface; search services
+    providers/   AI (Ollama, Claude API, Claude Code, OpenRouter) behind one interface; search services
     scheduler/   decides when a schedule is due
     database/    tables, and the repository: the only code that talks to SQLite
     core/        settings, keyring, event bus, job queue, AI answer shapes

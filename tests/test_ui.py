@@ -273,7 +273,7 @@ def test_settings(qtbot, app, window, monkeypatch, tmp_path):
     assert app.repo.load_settings().ollama_url == "http://localhost:11434"
     page.timeout.setValue(120)
     assert app.repo.load_settings().request_timeout == 120
-    page.provider.setCurrentIndex(1)
+    page.provider.setCurrentIndex(page.provider.findData("openrouter"))
     assert not page.key_row.isHidden() and page.url.isHidden()
     page.key.setText("secret-key")
     press(qtbot, page, "Save key")
@@ -285,6 +285,23 @@ def test_settings(qtbot, app, window, monkeypatch, tmp_path):
     monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a: (str(target), ""))
     press(qtbot, page, "Back up now")
     assert target.stat().st_size > 0
+
+
+def test_settings_for_claude(qtbot, app, window):
+    window.show_page("settings")
+    page = window.settings
+    page.provider.setCurrentIndex(page.provider.findData("claude"))
+    assert not page.key_row.isHidden() and page.account.isHidden() and page.autostart.isHidden()
+    assert page.model.currentText() == "claude-opus-5-6" and "Console account pays" in page.privacy.text()
+    page.key.setText("sk-test")
+    press(qtbot, page, "Save key")
+    assert app.secrets.get("anthropic_api_key") == "sk-test" and app.secrets.get("openrouter_api_key") is None
+    page.provider.setCurrentIndex(page.provider.findData("claude_code"))
+    assert page.key_row.isHidden() and not page.account.isHidden()
+    assert page.model.currentText() == "Automatic" and "plan's usage limits" in page.privacy.text()
+    page.model.setCurrentText("sonnet")
+    page._model_chosen()
+    assert app.repo.load_settings().claude_code_model == "sonnet"
 
 
 def test_shortcuts_dashboard_and_resizing(qtbot, app, window, cats):

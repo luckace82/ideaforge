@@ -47,6 +47,7 @@ class Settings(BaseModel):
     request_timeout: int = Field(300, ge=10, le=3600)
 
     ideas_per_run: int = Field(4, ge=1, le=12)
+    open_links_inside: bool = True
     auto_evaluate: bool = True
     use_signals: bool = True
     similarity_threshold: float = Field(0.84, ge=0.5, le=0.99)

@@ -162,6 +162,16 @@ arXiv and journals, compares what it finds and updates the evaluation.
 - **Verified findings:** the quote was found word for word in the source. Open the link to check the context.
 - **Hypotheses:** guesses by the AI, for you to check.
 
+**Reading a source:** select its title. The page opens inside IdeaForge.
+
+![Built-in browser](images/browser.png)
+
+- **Back to IdeaForge** returns to where you were. **‹** and **›** move between pages you have visited.
+- **Open in default browser** is for anything you want to keep, sign in to or download. Files such as PDFs can't be shown
+  inside the app.
+- Cookies and history are forgotten when you leave the page, so sites may ask about cookies every time.
+- To always use your default browser, switch off **Settings > Research sources > Open links inside IdeaForge**.
+
 **For a quick look at anything:** open **Research**, describe it and choose **Search**. This works without any AI. Choose
 **Save as an idea** to keep it.
 
@@ -211,6 +221,7 @@ Run `~/.local/bin/ideaforge --check` to see what is working.
 | Your Claude Console account has no credit left | Add credit under Billing in the Console |
 | The AI model's answer wasn't usable | Try again. If it keeps happening, choose a larger model |
 | Everything … was too close to ideas you've already seen | Choose other fields or another kind of discovery |
+| Links open in your default browser although the setting is on | Run `ideaforge --check-browser` to see what is missing |
 | Not searched: DuckDuckGo … | It sometimes blocks automated searches. Try again later; the other sources still work |
 
 Details are in `~/.local/share/ideaforge/ideaforge.log`.

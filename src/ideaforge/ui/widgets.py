@@ -108,7 +108,16 @@ def when(moment: datetime | None, now: datetime | None = None) -> str:
     return f"{local:%a} {local.day} {local:%b}{year}, {local:%H:%M}"
 
 
+# The window puts its own browser here. It returns False to leave a link to the default browser.
+open_inside: Callable[[str], bool] | None = None
+
+
 def open_url(url: str) -> None:
+    if is_web_url(url) and not (open_inside and open_inside(url)):
+        open_externally(url)
+
+
+def open_externally(url: str) -> None:
     if is_web_url(url):
         QDesktopServices.openUrl(QUrl(url))
 

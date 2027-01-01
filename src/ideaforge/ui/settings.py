@@ -105,6 +105,7 @@ class SettingsPage(Page):
         searching = Card("Research sources")
         for name, text in SEARCH_SERVICES:
             searching.body.addWidget(self._check(text, name))
+        searching.body.addWidget(self._check("Open links inside IdeaForge", "open_links_inside"))
         self.body.addWidget(searching)
 
         fields = Card("Your own categories")

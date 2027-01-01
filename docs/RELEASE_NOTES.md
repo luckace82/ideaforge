@@ -1,6 +1,11 @@
 IdeaForge finds problems worth solving, checks whether a solution already exists and keeps your best ideas. It runs on
 your computer, with no account and no server.
 
+## New in 1.1
+
+- Links to sources now open inside IdeaForge. You can switch back to your default browser in Settings.
+- The download is larger, because it includes a browser engine.
+
 ## Install on a Mac
 
 For Macs with Apple silicon (M1 or later). On an Intel Mac, build it with the steps in the
@@ -29,5 +34,5 @@ Open **IdeaForge** from your applications menu. To uninstall it, run `sudo apt r
 
 - This is the first Mac version. It passes automated tests on a Mac, but it hasn't been used there day to day yet.
 - To check your download, compare `shasum -a 256` of the file with `SHA256SUMS.txt`.
-- The app includes Qt and PySide6, used under the
-  [LGPL](https://doc.qt.io/qtforpython-6/licenses.html). IdeaForge itself uses the MIT license.
+- The app includes Qt, Qt WebEngine (Chromium) and PySide6, used under the
+  [LGPL and other open-source licenses](https://doc.qt.io/qtforpython-6/licenses.html). IdeaForge itself uses the MIT license.

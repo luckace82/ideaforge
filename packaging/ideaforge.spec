@@ -10,12 +10,14 @@ a = Analysis(
     pathex=[str(root / "src")],
     datas=[(str(root / "assets"), "assets")],
     hiddenimports=["keyring.backends.macOS" if mac else "keyring.backends.SecretService", "sqlalchemy.dialects.sqlite"],
-    excludes=["tkinter", "pytest", "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtQuick3D", "PySide6.QtSql",
+    excludes=["tkinter", "pytest", "PySide6.QtQuick3D", "PySide6.QtSql",
               "PySide6.QtTest", "PySide6.QtDesigner", "numpy", "IPython"],
 )
-unwanted = () if mac else ("libQt6Quick", "libQt6Qml", "libQt6Pdf", "qpdf", "libQt6VirtualKeyboard", "qtvirtualkeyboard")
+unwanted = () if mac else ("libQt6QuickControls", "libQt6QuickDialogs", "libQt6QuickTemplates", "qpdf", "libQt6VirtualKeyboard", "qtvirtualkeyboard")
 a.binaries = [b for b in a.binaries if not any(word in b[0] for word in unwanted)]
-a.datas = [d for d in a.datas if "translations" not in d[0]]
+# The browser engine needs its English texts. Its other languages and developer tools are 50 MB.
+a.datas = [d for d in a.datas if mac or "en-US.pak" in d[0]
+           or not any(word in d[0] for word in ("translations", "devtools", "/qml/"))]
 exe = EXE(PYZ(a.pure), a.scripts, [], exclude_binaries=True, name="ideaforge", console=not mac)
 files = COLLECT(exe, a.binaries, a.datas, name="ideaforge")
 if mac:

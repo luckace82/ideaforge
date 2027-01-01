@@ -1,0 +1,10 @@
+# Ubuntu stops unknown apps from creating user namespaces, which the built-in browser
+# uses to isolate websites. This profile restricts nothing else; it only allows that.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile ideaforge /opt/ideaforge/{ideaforge,_internal/PySide6/Qt/libexec/QtWebEngineProcess} flags=(unconfined) {
+  userns,
+
+  include if exists <local/ideaforge>
+}

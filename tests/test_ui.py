@@ -255,6 +255,7 @@ def test_research_page(qtbot, app, window, monkeypatch):
     press(qtbot, page, "Search")
     idle(qtbot, app)
     assert "2 results" in texts(page) and "Not searched: GitHub: no answer" in texts(page)
+    app.settings.open_links_inside = False
     opened = []
     monkeypatch.setattr(widgets.QDesktopServices, "openUrl", lambda url: opened.append(url.toString()))
     press(qtbot, page, "PumpLog")
@@ -317,6 +318,8 @@ def test_shortcuts_dashboard_and_resizing(qtbot, app, window, cats):
                 window.show_page(name)
             qtbot.wait(20)
             page = window.pages[name]
+            if name == "browser":
+                continue  # websites scroll by themselves
             assert page.widget().width() <= page.viewport().width(), (name, size)
     window.activateWindow()
     qtbot.keyClick(window, Qt.Key.Key_3, Qt.KeyboardModifier.ControlModifier)

@@ -11,6 +11,7 @@ assert SecretStore().get("test") == "value"
 SecretStore().delete("test"); assert SecretStore().get("test") is None
 print("Keychain: works")'
 "$app" --check
+"$app" --check-browser
 "$app" & pid=$!
 sleep 12
 kill -0 "$pid" && echo "window: running"

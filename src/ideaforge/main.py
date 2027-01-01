@@ -40,13 +40,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ideaforge", description="Discover, research and organize ideas.")
     parser.add_argument("--version", action="version", version=f"IdeaForge {__version__}")
     parser.add_argument("--check", action="store_true", help="check the setup without opening a window")
+    parser.add_argument("--check-browser", action="store_true", help="check that the built-in browser works")
     args, qt_args = parser.parse_known_args(argv)
     if args.check:
         return check_setup()
+    if args.check_browser:
+        return check_browser()
     if sys.platform.startswith("linux"):
         _provide_xcb_cursor()
 
-    from PySide6.QtCore import QTimer
+    from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer
     from PySide6.QtGui import QIcon
     from PySide6.QtNetwork import QLocalServer, QLocalSocket
     from PySide6.QtWidgets import QApplication, QMessageBox
@@ -57,6 +60,8 @@ def main(argv: list[str] | None = None) -> int:
     from .ui.main_window import MainWindow
     from .ui.widgets import install_wheel_guard
 
+    # The built-in browser is loaded later and needs this to be set first.
+    QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     qt = QApplication([sys.argv[0], *qt_args])
     qt.setApplicationName("IdeaForge")
     qt.setApplicationVersion(__version__)
@@ -110,6 +115,8 @@ def main(argv: list[str] | None = None) -> int:
         return qt.exec()
     finally:
         window.detail.save_notes()
+        window.browser.leave()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         context.close()
 
 
@@ -130,6 +137,76 @@ def check_setup() -> int:
     finally:
         context.close()
     return 0
+
+
+def check_browser() -> int:
+    """Load a page from this computer in the built-in browser and report how it is protected."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    if sys.platform.startswith("linux"):
+        _provide_xcb_cursor()
+    from PySide6.QtCore import QCoreApplication, Qt, QTimer, QUrl
+    from PySide6.QtWidgets import QApplication
+
+    from .ui.browser import create_view
+
+    class Page(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802 (the library's name)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(b"<title>no</title><script>document.title = 'scripts ' + 'run'</script>")
+
+        def log_message(self, *_args: object) -> None:
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Page)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
+    qt = QApplication(sys.argv[:1])
+    try:
+        view, profile = create_view()
+    except ImportError as exc:
+        print(f"Browser: not available ({exc})")
+        return 1
+    result: list[str] = []
+
+    def done(loaded: bool) -> None:
+        result.append(view.title() if loaded else "")
+        result.append(_browser_protection(view.page().renderProcessPid()))
+        qt.quit()
+
+    view.loadFinished.connect(done)
+    view.load(QUrl(f"http://127.0.0.1:{server.server_port}/"))
+    view.show()
+    QTimer.singleShot(20000, qt.quit)
+    qt.exec()
+    server.shutdown()
+    view.deleteLater()
+    profile.deleteLater()
+    QTimer.singleShot(300, qt.quit)
+    qt.exec()
+    works = result[:1] == ["scripts run"]
+    print(f"Browser: {'works' if works else 'FAILED'}")
+    print(f"Protection: {result[1] if len(result) > 1 else 'unknown'}")
+    return 0 if works else 1
+
+
+def _browser_protection(pid: int) -> str:
+    """Which of Chromium's two sandbox layers hold the process that runs websites."""
+    if not sys.platform.startswith("linux"):
+        return "managed by the system"
+    try:
+        filtered = "Seccomp:\t2" in Path(f"/proc/{pid}/status").read_text()
+    except OSError:
+        return "unknown"
+    try:
+        isolated = Path(f"/proc/{pid}/ns/user").readlink() != Path("/proc/self/ns/user").readlink()
+    except PermissionError:
+        isolated = True  # another user namespace, so we may not look
+    layers = [name for name, on in (("process isolation", isolated), ("system call filter", filtered)) if on]
+    return " and ".join(layers) or "NONE"
 
 
 def hash_text(text: str) -> int:

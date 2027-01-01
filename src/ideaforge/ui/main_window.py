@@ -13,6 +13,8 @@ from ..context import AppContext
 from ..core import events
 from ..core.jobs import ACTIVE, JobInfo
 from ..providers.base import ProviderStatus
+from . import widgets
+from .browser import BrowserPage
 from .dashboard import DashboardPage
 from .dialogs import IdeaDialog
 from .discovery import DiscoverPage
@@ -59,16 +61,17 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("IdeaForge")
         self.resize(1180, 780)
         self.setMinimumSize(720, 480)
-        self._came_from = "dashboard"
+        self._came_from = self._before_browser = "dashboard"
         self._stale: set[str] = set()
 
         self.dashboard, self.discover, self.vault = DashboardPage(app), DiscoverPage(app), VaultPage(app)
         self.research, self.schedule = ResearchPage(app), SchedulePage(app)
         self.settings, self.detail = SettingsPage(app), IdeaDetailPage(app)
-        self.pages: dict[str, Page] = {
+        self.browser = BrowserPage()
+        self.pages: dict[str, Page | BrowserPage] = {
             "dashboard": self.dashboard, "discover": self.discover, "vault": self.vault,
             "research": self.research, "schedule": self.schedule, "settings": self.settings,
-            "detail": self.detail}
+            "detail": self.detail, "browser": self.browser}
         self._stale = set(self.pages)
         self.stack = QStackedWidget()
         for page in self.pages.values():
@@ -164,6 +167,9 @@ class MainWindow(QMainWindow):
         self.dashboard.go_to.connect(self.show_page)
         self.vault.add_idea.connect(self.add_idea)
         self.research.add_idea.connect(self.add_idea)
+        self.browser.message.connect(self.notify)
+        self.browser.back.connect(lambda: self.show_page(self._before_browser))
+        widgets.open_inside = self._open_link
         self.detail.back.connect(lambda: self.show_page(self._came_from))
 
     def _shortcuts(self) -> None:
@@ -184,6 +190,7 @@ class MainWindow(QMainWindow):
             self.pages[name].refresh()
             self._stale.discard(name)
         self.stack.setCurrentWidget(self.pages[name])
+        self.browser.leave()
         if name in self.nav_buttons:
             self.nav_buttons[name].setChecked(True)
 
@@ -193,6 +200,15 @@ class MainWindow(QMainWindow):
         self.detail.show_idea(idea_id)
         self._stale.discard("detail")
         self.stack.setCurrentWidget(self.detail)
+        self.browser.leave()
+
+    def _open_link(self, url: str) -> bool:
+        if not self._app.settings.open_links_inside or not self.browser.open(url):
+            return False
+        if self.current() != "browser":
+            self._before_browser = self.current()
+        self.stack.setCurrentWidget(self.browser)
+        return True
 
     def _focus_search(self) -> None:
         self.show_page("vault")
@@ -305,4 +321,6 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:
         self.detail.save_notes()
         self._bridge.stop()
+        self.browser.leave()
+        widgets.open_inside = None
         super().closeEvent(event)

@@ -44,3 +44,13 @@ sign-ins.
 **D15. Mac support.** The same code runs on both systems; only the data folder, key store, program lookup and packaging
 differ. GitHub Actions tests both and tries the built app on a Mac. The app isn't signed by a registered Apple developer,
 because that costs money every year, so macOS warns about downloaded copies.
+
+**D16. Built-in browser.** Qt WebEngine (Chromium) shows sources inside the app. It adds about 100 MB to the download, so
+it is loaded only when a link is opened and removed when the page is left. Websites are untrusted: only http and https
+open, downloads and permission requests are refused, and nothing is stored on disk. Graphics acceleration is off because
+its thread runs inside the app's own process and crashed it during testing. Security fixes arrive with new PySide6 versions, so
+rebuild and release after Qt WebEngine updates.
+
+**D17. Browser protection on Ubuntu.** Chromium protects the computer with a system call filter and process isolation.
+Ubuntu 24.04 blocks the second for unknown apps. The `.deb` installs an AppArmor profile that allows it. An install
+without sudo can't do that and has the filter only.

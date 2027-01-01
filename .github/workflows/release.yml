@@ -21,7 +21,7 @@ jobs:
       - name: The tag must match the app's version
         run: grep -qx "__version__ = \"${GITHUB_REF_NAME#v}\"" src/ideaforge/__init__.py
       - if: runner.os == 'Linux'
-        run: sudo apt-get update -q && sudo apt-get install -qy xvfb libegl1 libgl1 libxkbcommon-x11-0 libdbus-1-3 libfontconfig1 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xkb1
+        run: sudo apt-get update -q && sudo apt-get install -qy xvfb libegl1 libgl1 libxkbcommon-x11-0 libdbus-1-3 libfontconfig1 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xkb1 libasound2t64 libgbm1 libnss3 libxcomposite1 libxdamage1 libxkbfile1 libxrandr2 libxtst6
       - run: uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements-dev.txt
       - run: .github/report.sh .venv/bin/python -m pytest -q
       - run: .github/report.sh ${{ matrix.build }}

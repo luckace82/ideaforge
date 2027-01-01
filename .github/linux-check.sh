@@ -4,6 +4,8 @@ set -euo pipefail
 export IDEAFORGE_HOME="${RUNNER_TEMP:?}/ideaforge" QT_QPA_PLATFORM=xcb
 sudo apt-get install -qy ./dist/ideaforge_*_amd64.deb >/dev/null && echo "installed"
 ideaforge --check
+ideaforge --check-browser | tee "$RUNNER_TEMP/browser.txt"
+grep -q "process isolation and system call filter" "$RUNNER_TEMP/browser.txt"
 ideaforge & pid=$!
 sleep 8
 kill -0 "$pid" && echo "window: running"

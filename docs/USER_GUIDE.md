@@ -14,12 +14,16 @@ The pictures use sample data.
 
 ## 1. Install
 
+You need [uv](https://docs.astral.sh/uv/), which also provides Python.
+
     git clone git@github.com:luckace82/ideaforge.git
     cd ideaforge
-    packaging/build.sh           # skip if dist/ideaforge exists and the code hasn't changed
+    uv venv --python 3.12 .venv
+    uv pip install --python .venv/bin/python -r requirements-dev.txt
+    packaging/build.sh
     packaging/install-user.sh
 
-Open **IdeaForge** from your applications menu. To update, run `git pull` and then both packaging commands again. Your ideas are kept.
+Open **IdeaForge** from your applications menu. To update, run `git pull` and then every command after `cd ideaforge` again, except `uv venv`. Your ideas are kept.
 
 ## 2. Choose your AI
 

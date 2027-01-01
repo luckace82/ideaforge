@@ -7,6 +7,8 @@ and keeps your best ideas. It runs on your computer, with no account and no serv
 
 ## Install
 
+    uv venv --python 3.12 .venv
+    uv pip install --python .venv/bin/python -r requirements-dev.txt
     packaging/build.sh                                   # build the app and the .deb (about 35 seconds)
     sudo apt install ./dist/ideaforge_1.0.0_amd64.deb    # for every user, or:
     packaging/install-user.sh                            # only for you, without sudo (--remove uninstalls)
@@ -15,8 +17,8 @@ and keeps your best ideas. It runs on your computer, with no account and no serv
 
 ## Run from source
 
-    uv venv --python 3.12 .venv
-    uv pip install --python .venv/bin/python -r requirements-dev.txt
+After the two `uv` commands above:
+
     .venv/bin/python app.py
 
 ## AI

@@ -16,9 +16,12 @@ The pictures use sample data.
 
 ### Linux
 
-You need [uv](https://docs.astral.sh/uv/), which also provides Python.
+On Ubuntu 24.04 or later, download the `.deb` from
+[Releases](https://github.com/luckace82/ideaforge/releases/latest) and run `sudo apt install ./ideaforge_*_amd64.deb`.
 
-    git clone git@github.com:luckace82/ideaforge.git
+To build it yourself, you need [uv](https://docs.astral.sh/uv/), which also provides Python.
+
+    git clone https://github.com/luckace82/ideaforge.git
     cd ideaforge
     uv venv --python 3.12 .venv
     uv pip install --python .venv/bin/python -r requirements-dev.txt
@@ -29,7 +32,9 @@ Open **IdeaForge** from your applications menu. To update, run `git pull` and th
 
 ### Mac
 
-You need [uv](https://docs.astral.sh/uv/) here too.
+On a Mac with Apple silicon (M1 or later), download the zip from
+[Releases](https://github.com/luckace82/ideaforge/releases/latest), open it and move **IdeaForge** to Applications. To
+build it yourself, for example on an Intel Mac, you need [uv](https://docs.astral.sh/uv/):
 
     git clone https://github.com/luckace82/ideaforge.git
     cd ideaforge
@@ -42,7 +47,7 @@ Open **IdeaForge** from Applications. If you copied the app from another Mac or 
 time because it isn't signed by a registered Apple developer. Open **System Settings > Privacy & Security** and choose
 **Open Anyway**.
 
-To update, delete IdeaForge from Applications, run `git pull`, then repeat the last three commands.
+To update, delete IdeaForge from Applications and download the new version. If you built it yourself, run `git pull`, then repeat the last three commands.
 
 On a Mac, these parts of the guide differ:
 - Use Command instead of Ctrl in shortcuts.

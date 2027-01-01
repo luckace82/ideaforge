@@ -7,6 +7,9 @@ and keeps your best ideas. It runs on your computer, with no account and no serv
 
 ## Install on Linux
 
+On Ubuntu 24.04 or later, download the `.deb` from [Releases](https://github.com/luckace82/ideaforge/releases/latest) and
+run `sudo apt install ./ideaforge_*_amd64.deb`. Or build it:
+
     uv venv --python 3.12 .venv
     uv pip install --python .venv/bin/python -r requirements-dev.txt
     packaging/build.sh                                   # build the app and the .deb (about 35 seconds)
@@ -17,7 +20,8 @@ and keeps your best ideas. It runs on your computer, with no account and no serv
 
 ## Install on a Mac
 
-With [uv](https://docs.astral.sh/uv/) installed:
+On Apple silicon, download the app from [Releases](https://github.com/luckace82/ideaforge/releases/latest). Or build it,
+with [uv](https://docs.astral.sh/uv/) installed:
 
     git clone https://github.com/luckace82/ideaforge.git && cd ideaforge
     uv venv --python 3.12 .venv

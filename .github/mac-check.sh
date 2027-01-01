@@ -14,7 +14,11 @@ print("Keychain: works")'
 "$app" & pid=$!
 sleep 12
 kill -0 "$pid" && echo "window: running"
-open -n dist/IdeaForge.app --env IDEAFORGE_HOME="$IDEAFORGE_HOME"; sleep 4
-echo "processes after a second launch: $(pgrep -f MacOS/ideaforge | wc -l | tr -d ' ')"
+# A second launch must hand over to the first window and close by itself.
+"$app" & second=$!
+for _ in $(seq 30); do kill -0 "$second" 2>/dev/null || break; sleep 1; done
+if kill -0 "$second" 2>/dev/null; then echo "second launch: STILL RUNNING"; kill "$second" "$pid"; exit 1; fi
+wait "$second"; echo "second launch: closed by itself"
+kill -0 "$pid" && echo "first window: still running"
 kill "$pid"; wait "$pid"; echo "exit: $?"
 cat "$IDEAFORGE_HOME"/*.log 2>/dev/null || true

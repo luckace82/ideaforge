@@ -8,6 +8,7 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - {os: macos-latest, build: packaging/build-mac.sh, check: .github/mac-check.sh, file: '*.zip'}

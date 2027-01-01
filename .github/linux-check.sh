@@ -10,4 +10,4 @@ kill -0 "$pid" && echo "window: running"
 timeout 20 ideaforge && echo "second launch: closed by itself"
 kill "$pid"; wait "$pid"; echo "exit: $?"
 cat "$IDEAFORGE_HOME"/*.log 2>/dev/null || true
-sudo apt-get remove -qy ideaforge >/dev/null; ! command -v ideaforge && echo "removed"
+sudo apt-get remove -qy ideaforge >/dev/null; [[ ! -e /usr/bin/ideaforge && ! -e /opt/ideaforge/ideaforge ]] && echo "removed"
